@@ -160,6 +160,7 @@
     .aura-aurelia { box-shadow: 0 0 36px rgba(250, 204, 21, 0.34), 0 0 70px rgba(245, 158, 11, 0.24); }
     .aura-sakura { box-shadow: 0 0 36px rgba(244, 114, 182, 0.36), 0 0 70px rgba(236, 72, 153, 0.24); }
     .aura-mai { box-shadow: 0 0 42px rgba(129, 140, 248, 0.48), 0 0 85px rgba(243, 214, 120, 0.32); }
+    .aura-morrigan { box-shadow: 0 0 44px rgba(52, 211, 153, 0.48), 0 0 85px rgba(192, 132, 252, 0.34); }
 
     .action-btn {
       transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
@@ -215,7 +216,7 @@
         <!-- Columna izquierda: Título y botones -->
         <div class="flex flex-col items-center lg:items-start text-center lg:text-left gap-5 z-10">
           <span class="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#f3d678] bg-black/45 border border-[#d4af37]/40 px-4 py-1.5 rounded-full font-semibold">
-            Invocación Opcional · 5 Compañeras + 1 Secreta
+            Invocación Opcional · 5 Compañeras + 2 Secretas
           </span>
           <h2 class="title-script text-6xl sm:text-8xl font-normal leading-[0.92] select-none">
             Blackjack 21
@@ -257,7 +258,7 @@
                 Roster (<span id="rosterTotal">5</span>) · <span id="rosterCount" class="text-[#f3d678]">0/5</span>
               </span>
               <span id="rosterRateBadge" class="text-[11px] font-semibold text-emerald-200/80 bg-white/10 px-2.5 py-0.5 rounded-full">
-                Azar 100% · Mai 5%
+                Azar 100% · Secretas 5%
               </span>
             </div>
             <div id="rosterGrid" class="grid grid-cols-5 gap-2"></div>
@@ -480,12 +481,27 @@
           doubleBonusRate: 0.30,
           rebateRate: 0.20,
           streakBonusPerWin: 25
+        },
+        {
+          id: 'morrigan',
+          name: 'Morrigan',
+          image: 'imagenes/Morrigan.png',
+          luckTitle: 'Súcubo 3:1 + 35%',
+          luckDesc: 'Blackjack 3:1, +35% en empate, reembolso 30% y +$30 por racha (hasta +$120).',
+          auraClass: 'aura-morrigan',
+          titleColor: 'text-emerald-300',
+          secret: true,
+          blackjackPayout: 3.0,
+          pushBonusRate: 0.35,
+          doubleBonusRate: 0.35,
+          rebateRate: 0.30,
+          streakBonusPerWin: 30
         }
       ];
 
       const STANDARD_GIRLS = BUNNY_GIRLS.filter((g) => !g.secret);
-      const SECRET_GIRL = BUNNY_GIRLS.find((g) => g.secret);
-      const MAI_DROP_CHANCE = 0.05;
+      const SECRET_GIRLS = BUNNY_GIRLS.filter((g) => g.secret);
+      const SECRET_DROP_CHANCE = 0.05;
       const BUNNY_MAP = Object.fromEntries(BUNNY_GIRLS.map((g) => [g.id, g]));
 
       const SoundEngine = (() => {
@@ -703,17 +719,29 @@
         }
 
         const maiUnlocked = state.discoveredGirls.includes('mai');
-        const visibleGirls = maiUnlocked ? BUNNY_GIRLS : STANDARD_GIRLS;
+        const morriganUnlocked = state.discoveredGirls.includes('morrigan');
+        const visibleGirls = [
+          ...STANDARD_GIRLS,
+          ...(maiUnlocked ? [BUNNY_MAP.mai] : []),
+          ...(morriganUnlocked ? [BUNNY_MAP.morrigan] : [])
+        ];
         const discoveredVisibleCount = visibleGirls.filter((g) => state.discoveredGirls.includes(g.id)).length;
+        const unlockedSecretsCount = (maiUnlocked ? 1 : 0) + (morriganUnlocked ? 1 : 0);
 
         el.rosterSection.classList.remove('hidden');
         el.rosterTotal.textContent = String(visibleGirls.length);
         el.rosterCount.textContent = `${discoveredVisibleCount}/${visibleGirls.length}`;
-        el.rosterRateBadge.textContent = maiUnlocked ? '6/6 Desbloqueadas' : 'Azar 100% · Mai 5%';
+        el.rosterRateBadge.textContent = unlockedSecretsCount === SECRET_GIRLS.length
+          ? `${visibleGirls.length}/${visibleGirls.length} Desbloqueadas`
+          : `Azar 100% · Secretas ${Math.round(SECRET_DROP_CHANCE * 100)}%`;
 
-        el.rosterGrid.className = maiUnlocked
-          ? 'grid grid-cols-3 sm:grid-cols-6 gap-2'
-          : 'grid grid-cols-5 gap-2';
+        if (visibleGirls.length >= 7) {
+          el.rosterGrid.className = 'grid grid-cols-4 sm:grid-cols-7 gap-2';
+        } else if (visibleGirls.length === 6) {
+          el.rosterGrid.className = 'grid grid-cols-3 sm:grid-cols-6 gap-2';
+        } else {
+          el.rosterGrid.className = 'grid grid-cols-5 gap-2';
+        }
         el.rosterGrid.innerHTML = '';
 
         for (const girl of visibleGirls) {
@@ -772,7 +800,7 @@
         el.waifuLuckTitle.textContent = girl.luckTitle;
         el.waifuLuckTitle.className = `text-xs font-semibold ${girl.titleColor}`;
 
-        el.waifuFrame.classList.remove('aura-shiro', 'aura-yoru', 'aura-akane', 'aura-aurelia', 'aura-sakura', 'aura-mai');
+        el.waifuFrame.classList.remove('aura-shiro', 'aura-yoru', 'aura-akane', 'aura-aurelia', 'aura-sakura', 'aura-mai', 'aura-morrigan');
         el.waifuFrame.classList.add(girl.auraClass);
 
         el.waifuFallback.classList.add('hidden');
@@ -815,9 +843,9 @@
 
         await sleep(340);
 
-        const rolledMai = SECRET_GIRL && Math.random() < MAI_DROP_CHANCE;
-        const chosen = rolledMai
-          ? SECRET_GIRL
+        const rolledSecret = SECRET_GIRLS.length > 0 && Math.random() < SECRET_DROP_CHANCE;
+        const chosen = rolledSecret
+          ? SECRET_GIRLS[Math.floor(Math.random() * SECRET_GIRLS.length)]
           : STANDARD_GIRLS[Math.floor(Math.random() * STANDARD_GIRLS.length)];
 
         state.summonedGirlId = chosen.id;
@@ -1205,7 +1233,7 @@
           if (girl && rate !== 1.5) bonusNotes.push(`${girl.name}: pago ${rate}:1`);
         } else if (outcome === 'win') {
           const doubleBonus = girl && state.doubledThisRound ? Math.floor(state.bet * girl.doubleBonusRate) : 0;
-          const streakCap = girl && girl.id === 'mai' ? 100 : 60;
+          const streakCap = girl && girl.id === 'morrigan' ? 120 : (girl && girl.id === 'mai' ? 100 : 60);
           const streakBonus = girl && girl.streakBonusPerWin > 0 ? Math.min(streakCap, (state.winStreak + 1) * girl.streakBonusPerWin) : 0;
           const totalBonus = doubleBonus + streakBonus;
           payout = state.bet * 2 + totalBonus;
