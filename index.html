@@ -257,16 +257,21 @@
               <span class="text-[11px] uppercase tracking-wider text-emerald-200/75 font-semibold">
                 Roster (<span id="rosterTotal">5</span>) · <span id="rosterCount" class="text-[#f3d678]">0/5</span>
               </span>
-              <span id="rosterRateBadge" class="text-[11px] font-semibold text-emerald-200/80 bg-white/10 px-2.5 py-0.5 rounded-full">
-                Azar 100% · Secretas 5%
-              </span>
+              <div class="flex items-center gap-2">
+                <span id="rosterRateBadge" class="text-[11px] font-semibold text-emerald-200/80 bg-white/10 px-2.5 py-0.5 rounded-full">
+                  Azar 100% · Secretas 5%
+                </span>
+                <button id="toggleRosterBtn" type="button" class="text-[11px] font-semibold text-emerald-100 bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-0.5 rounded-full transition cursor-pointer">
+                  Ocultar roster
+                </button>
+              </div>
             </div>
             <div id="rosterGrid" class="grid grid-cols-5 gap-2"></div>
           </div>
         </div>
 
         <!-- Columna derecha: Retrato oculto hasta invocar -->
-        <div class="flex flex-col items-center justify-center z-10 min-h-[220px] lg:min-h-[430px]">
+        <div class="flex flex-col items-center justify-center z-10 min-h-[220px] lg:min-h-[430px] gap-3">
           <div id="summonPanel" class="hidden flex-col items-center gap-3">
             <div id="waifuFrame" class="aura-shiro relative w-64 sm:w-72 h-80 sm:h-[390px] rounded-3xl border-2 border-[#d4af37]/65 bg-gradient-to-b from-white/15 via-black/35 to-black/75 overflow-hidden flex items-end justify-center p-2">
               <img
@@ -293,6 +298,9 @@
               <div id="waifuName" class="text-xl font-extrabold tracking-wide text-white">Shiro</div>
               <div id="waifuLuckTitle" class="text-xs font-semibold text-rose-300">Blackjack 2:1</div>
             </div>
+            <button id="toggleSummonBtn" type="button" class="text-xs font-semibold text-emerald-100 bg-black/45 hover:bg-black/65 border border-white/20 px-3.5 py-1.5 rounded-full transition cursor-pointer">
+              Ocultar invocación
+            </button>
           </div>
         </div>
       </div>
@@ -589,6 +597,8 @@
         rosterCount: document.getElementById('rosterCount'),
         rosterTotal: document.getElementById('rosterTotal'),
         rosterRateBadge: document.getElementById('rosterRateBadge'),
+        toggleRosterBtn: document.getElementById('toggleRosterBtn'),
+        toggleSummonBtn: document.getElementById('toggleSummonBtn'),
         tableWaifuBadge: document.getElementById('tableWaifuBadge'),
         tableWaifuText: document.getElementById('tableWaifuText'),
         bankrollDisplay: document.getElementById('bankrollDisplay'),
@@ -629,7 +639,9 @@
         roundId: 0,
         hasSummoned: false,
         summonedGirlId: null,
-        discoveredGirls: []
+        discoveredGirls: [],
+        hideRoster: false,
+        hideSummon: false
       };
 
       function loadState() {
@@ -647,6 +659,8 @@
             state.winStreak = Math.max(0, Math.floor(parsed.winStreak));
           }
           state.hasSummoned = Boolean(parsed.hasSummoned);
+          state.hideRoster = Boolean(parsed.hideRoster);
+          state.hideSummon = Boolean(parsed.hideSummon);
           if (parsed.summonedGirlId && BUNNY_MAP[parsed.summonedGirlId]) {
             state.summonedGirlId = parsed.summonedGirlId;
           }
@@ -664,7 +678,9 @@
             winStreak: state.winStreak,
             hasSummoned: state.hasSummoned,
             summonedGirlId: state.summonedGirlId,
-            discoveredGirls: state.discoveredGirls
+            discoveredGirls: state.discoveredGirls,
+            hideRoster: state.hideRoster,
+            hideSummon: state.hideSummon
           }));
         } catch (_) {}
       }
@@ -712,7 +728,7 @@
       }
 
       function renderRoster() {
-        if (!state.hasSummoned) {
+        if (!state.hasSummoned || state.hideRoster) {
           el.rosterSection.classList.add('hidden');
           el.rosterGrid.innerHTML = '';
           return;
@@ -792,8 +808,13 @@
           return;
         }
 
-        el.summonPanel.classList.remove('hidden');
-        el.summonPanel.classList.add('flex');
+        if (state.hideSummon) {
+          el.summonPanel.classList.add('hidden');
+          el.summonPanel.classList.remove('flex');
+        } else {
+          el.summonPanel.classList.remove('hidden');
+          el.summonPanel.classList.add('flex');
+        }
 
         el.waifuName.textContent = girl.name;
         el.waifuFallbackName.textContent = girl.name;
@@ -833,6 +854,8 @@
         updateUI();
 
         state.hasSummoned = true;
+        state.hideRoster = false;
+        state.hideSummon = false;
         const previousId = state.summonedGirlId;
 
         el.summonPanel.classList.remove('hidden');
@@ -1320,6 +1343,20 @@
       });
 
       el.summonBtn.addEventListener('click', summonWaifu);
+      el.toggleRosterBtn.addEventListener('click', () => {
+        SoundEngine.unlock();
+        SoundEngine.chip();
+        state.hideRoster = true;
+        saveState();
+        renderRoster();
+      });
+      el.toggleSummonBtn.addEventListener('click', () => {
+        SoundEngine.unlock();
+        SoundEngine.chip();
+        state.hideSummon = true;
+        saveState();
+        renderWaifu(false);
+      });
       el.menuBtn.addEventListener('click', () => {
         if (state.busy) return;
         SoundEngine.unlock();
