@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLACKJACK ROYALE — Mesa de Casino</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt-dark: #07291c;
+      --felt-mid: #0e4730;
+      --gold: #d4af37;
+      --gold-bright: #f3d678;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1a2420 0%, #090d0b 78%);
+      color: #f4f6f5;
+      overflow-x: hidden;
+    }
+
+    .font-casino {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    .title-script {
+      font-family: 'Alex Brush', 'Cinzel', cursive;
+      color: #fbf7ff;
+      letter-spacing: 0.02em;
+      text-shadow:
+        0 0 8px rgba(245, 232, 255, 0.92),
+        0 0 22px rgba(208, 168, 255, 0.62),
+        0 6px 18px rgba(0, 0, 0, 0.85);
+      -webkit-text-stroke: 0.5px rgba(255, 255, 255, 0.65);
+    }
+
+    .casino-table {
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(28, 122, 83, 0.55) 0%, rgba(11, 61, 41, 0.88) 58%, rgba(5, 31, 20, 0.98) 100%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 2px,
+          transparent 2px,
+          transparent 6px
+        );
+      border: 3px solid var(--gold);
+      box-shadow:
+        0 0 0 6px rgba(15, 23, 19, 0.92),
+        0 0 0 8px rgba(212, 175, 55, 0.25),
+        0 25px 65px rgba(0, 0, 0, 0.78),
+        inset 0 0 70px rgba(0, 0, 0, 0.55);
+      position: relative;
+    }
+
+    .casino-table::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: inherit;
+      border: 1px dashed rgba(243, 214, 120, 0.35);
+      pointer-events: none;
+    }
+
+    .card-slot {
+      perspective: 900px;
+      width: clamp(66px, 13vw, 98px);
+      height: clamp(96px, 19vw, 142px);
+      animation: dealIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      opacity: 0;
+      transform: translateY(-24px) scale(0.93);
+    }
+
+    @keyframes dealIn {
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .playing-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 10px;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .playing-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .card-front {
+      background: linear-gradient(165deg, #ffffff 0%, #f5f3ec 100%);
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 8px;
+      color: #141716;
+    }
+
+    .card-front.red {
+      color: #c81e2b;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: #10243e;
+      border: 2px solid #f5f3ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-back-pattern {
+      width: calc(100% - 8px);
+      height: calc(100% - 8px);
+      border-radius: 6px;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(212, 175, 55, 0.18) 0px,
+        rgba(212, 175, 55, 0.18) 4px,
+        rgba(16, 36, 62, 0.92) 4px,
+        rgba(16, 36, 62, 0.92) 10px
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chip-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+      box-shadow:
+        0 6px 0 rgba(0, 0, 0, 0.45),
+        0 10px 18px rgba(0, 0, 0, 0.45),
+        inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+      border: 3px dashed rgba(255, 255, 255, 0.78);
+      user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      .chip-btn {
+        width: 68px;
+        height: 68px;
+        font-size: 1.05rem;
+      }
+    }
+
+    .chip-btn:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.04);
+    }
+
+    .chip-btn:active:not(:disabled) {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    .chip-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      filter: grayscale(0.45);
+    }
+
+    .chip-10 { background: radial-gradient(circle at 35% 30%, #3b82f6, #1d4ed8 75%); color: #fff; }
+    .chip-25 { background: radial-gradient(circle at 35% 30%, #22c55e, #15803d 75%); color: #fff; }
+    .chip-100 { background: radial-gradient(circle at 35% 30%, #374151, #0f172a 75%); color: #f3d678; }
+    .chip-500 { background: radial-gradient(circle at 35% 30%, #a855f7, #581c87 75%); color: #fef08a; }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes summonFlash {
+      0% { opacity: 0; transform: scale(0.9); filter: brightness(2.1); }
+      60% { opacity: 1; transform: scale(1.03); filter: brightness(1.3); }
+      100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+    }
+
+    .bunny-float { animation: floatSoft 4.2s ease-in-out infinite; }
+    .summon-reveal { animation: summonFlash 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .aura-shiro { box-shadow: 0 0 36px rgba(244, 63, 94, 0.28), 0 0 70px rgba(243, 214, 120, 0.22); }
+    .aura-yoru { box-shadow: 0 0 36px rgba(168, 85, 247, 0.32), 0 0 70px rgba(99, 102, 241, 0.22); }
+    .aura-akane { box-shadow: 0 0 36px rgba(239, 68, 68, 0.36), 0 0 70px rgba(225, 29, 72, 0.25); }
+    .aura-aurelia { box-shadow: 0 0 36px rgba(250, 204, 21, 0.34), 0 0 70px rgba(245, 158, 11, 0.24); }
+    .aura-sakura { box-shadow: 0 0 36px rgba(244, 114, 182, 0.36), 0 0 70px rgba(236, 72, 153, 0.24); }
+
+    .action-btn {
+      border-radius: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: transform 0.14s ease, filter 0.15s ease, opacity 0.2s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #f3d678 0%, #d4af37 55%, #a88217 100%);
+      color: #131712;
+      box-shadow: 0 4px 0 #6e5208, 0 8px 18px rgba(212, 175, 55, 0.28);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #0c4a24, 0 8px 16px rgba(21, 128, 61, 0.3);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #6b1111, 0 8px 16px rgba(185, 28, 28, 0.3);
+    }
+
+    .btn-slate {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      box-shadow: 0 4px 0 #0f172a;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between px-3 py-4 sm:px-6 sm:py-6">
+
+  <!-- Encabezado superior -->
+  <header class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#f3d678] to-[#9c7814] flex items-center justify-center text-[#121611] font-casino font-extrabold text-xl shadow-lg">
+        21
+      </div>
+      <div>
+        <h1 class="title-script text-3xl sm:text-4xl font-normal leading-none">
+          Blackjack 21
+        </h1>
+        <p class="text-xs text-emerald-200/75 mt-0.5">Mesa VIP · Crupier se planta en 17</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button
+        id="btnMenu"
+        type="button"
+        class="hidden action-btn btn-slate px-3.5 py-2 text-xs sm:text-sm"
+      >
+        Menú
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3 bg-black/45 border border-[#d4af37]/35 rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+        <span class="text-emerald-300 font-semibold">V: <strong id="statWins">0</strong></span>
+        <span class="text-white/25">|</span>
+        <span class="text-rose-300 font-semibold">D: <strong id="statLosses">0</strong></span>
+        <span class="text-white/25">|</span>
+        <span class="text-amber-200 font-semibold">E: <strong id="statPushes">0</strong></span>
+      </div>
+
+      <button
+        id="btnSound"
+        type="button"
+        class="action-btn btn-slate px-3 py-2 text-xs sm:text-sm"
+      >
+        <span id="soundLabel">Sonido: ON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- PANTALLA 1: MENÚ PRINCIPAL -->
+  <section id="mainMenu" class="w-full max-w-6xl flex-1 flex items-center justify-center my-2">
+    <div class="casino-table w-full rounded-[28px] sm:rounded-[44px] px-5 py-8 sm:px-10 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left gap-5 z-10">
+        <span class="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#f3d678] bg-black/45 border border-[#d4af37]/40 px-4 py-1.5 rounded-full font-semibold">
+          Invocación Opcional · 5 Compañeras
+        </span>
+        <h2 class="title-script text-6xl sm:text-8xl font-normal leading-[0.92] select-none">
+          Blackjack<br />
+          <span class="inline-block pl-16 sm:pl-28 text-5xl sm:text-7xl">21</span>
+        </h2>
+
+        <p class="text-emerald-100/85 text-sm sm:text-base max-w-xl leading-relaxed">
+          Entra directo a la mesa o invoca una compañera conejo para activar su modificador de suerte. No es obligatorio invocar para jugar.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto pt-1">
+          <button
+            id="btnStartGame"
+            type="button"
+            class="action-btn btn-gold px-7 py-3.5 text-base flex items-center justify-center gap-2"
+          >
+            <span>Empezar a jugar</span>
+          </button>
+
+          <button
+            id="btnSummon"
+            type="button"
+            class="action-btn btn-slate px-7 py-3.5 text-base flex items-center justify-center gap-2"
+          >
+            <svg class="w-5 h-5 text-[#f3d678]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7.8 2.2c-1.4.4-2.1 2.7-1.6 5.5.3 1.7.9 3.1 1.5 4-1.9.8-3.2 2.4-3.2 4.5 0 3.3 3.3 5.8 7.5 5.8s7.5-2.5 7.5-5.8c0-2.1-1.3-3.7-3.2-4.5.6-.9 1.2-2.3 1.5-4 .5-2.8-.2-5.1-1.6-5.5-1.3-.4-2.6 1.5-3.1 4.4-.2 1.2-.3 2.3-.3 3.2-.4-.1-.9-.1-1.5-.1s-1.1 0-1.5.1c0-.9-.1-2-.3-3.2-.5-2.9-1.8-4.8-3.1-4.4zm1.5 11.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zm5.4 0a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zM12 16.5c1.1 0 2 .6 2 1.3 0 .8-.9 1.4-2 1.4s-2-.6-2-1.4c0-.7.9-1.3 2-1.3z"/>
+            </svg>
+            <span>Invocar</span>
+          </button>
+        </div>
+
+        <div class="w-full max-w-xl bg-black/45 border border-[#d4af37]/35 rounded-2xl p-4 text-left">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs uppercase tracking-wider text-emerald-200/70">Modificador de suerte</span>
+            <span id="menuLuckBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-200">
+              Estándar
+            </span>
+          </div>
+          <p id="menuLuckDesc" class="text-sm text-white/90 mt-1.5">
+            Sin invocación activa. Reglas estándar de Blackjack.
+          </p>
+        </div>
+
+        <div id="rosterSection" class="hidden w-full max-w-xl bg-black/40 border border-[#d4af37]/30 rounded-2xl p-3.5 text-left">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="text-[11px] uppercase tracking-wider text-emerald-200/75 font-semibold">
+              Roster (5) · <span id="rosterCount" class="text-[#f3d678]">0/5</span>
+            </span>
+            <span class="text-[11px] font-semibold text-emerald-200/80 bg-white/10 px-2.5 py-0.5 rounded-full">
+              Azar 100% uniforme
+            </span>
+          </div>
+          <div id="rosterGrid" class="grid grid-cols-5 gap-2"></div>
+        </div>
+      </div>
+
+      <div id="summonPanel" class="hidden lg:col-span-6 flex-col items-center justify-center z-10">
+        <div id="waifuFrame" class="relative w-full max-w-sm rounded-3xl bg-black/40 border border-[#d4af37]/45 p-4 flex flex-col items-center transition-all duration-300 aura-shiro">
+          <div class="relative w-full h-[310px] sm:h-[365px] rounded-2xl overflow-hidden bg-gradient-to-b from-emerald-950/70 to-black/80 flex items-center justify-center">
+            <img
+              id="waifuImage"
+              src="imagenes/Bunny_GirlW.png"
+              alt="Shiro"
+              class="max-h-full w-auto object-contain bunny-float select-none"
+            />
+            <div id="waifuFallback" class="hidden flex-col items-center justify-center text-center px-6 py-8">
+              <svg class="w-20 h-20 text-[#f3d678] mb-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7.8 2.2c-1.4.4-2.1 2.7-1.6 5.5.3 1.7.9 3.1 1.5 4-1.9.8-3.2 2.4-3.2 4.5 0 3.3 3.3 5.8 7.5 5.8s7.5-2.5 7.5-5.8c0-2.1-1.3-3.7-3.2-4.5.6-.9 1.2-2.3 1.5-4 .5-2.8-.2-5.1-1.6-5.5-1.3-.4-2.6 1.5-3.1 4.4-.2 1.2-.3 2.3-.3 3.2-.4-.1-.9-.1-1.5-.1s-1.1 0-1.5.1c0-.9-.1-2-.3-3.2-.5-2.9-1.8-4.8-3.1-4.4zm1.5 11.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zm5.4 0a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zM12 16.5c1.1 0 2 .6 2 1.3 0 .8-.9 1.4-2 1.4s-2-.6-2-1.4c0-.7.9-1.3 2-1.3z"/>
+              </svg>
+              <p id="waifuFallbackName" class="font-casino text-2xl text-[#f3d678] font-bold">Shiro</p>
+              <p class="text-xs text-emerald-100/70 mt-1">Retrato no disponible en ./imagenes/</p>
+            </div>
+          </div>
+
+          <div class="w-full mt-4 flex items-center justify-between gap-3 px-1">
+            <div>
+              <p class="text-[11px] uppercase tracking-widest text-emerald-200/65">Invocada</p>
+              <h3 id="waifuName" class="font-casino text-2xl font-bold text-[#f3d678]">Shiro</h3>
+            </div>
+            <div class="text-right">
+              <p id="waifuLuckTitle" class="text-xs font-semibold text-rose-300">Blackjack 2:1</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 2: MESA DE BLACKJACK -->
+  <main id="gameScreen" class="hidden w-full max-w-6xl flex-1 flex flex-col justify-center">
+    <section class="casino-table rounded-[28px] sm:rounded-[44px] px-4 py-6 sm:px-10 sm:py-8 flex flex-col justify-between gap-6">
+
+      <div class="flex flex-wrap items-center justify-center gap-2.5 select-none">
+        <span class="inline-block text-[10px] sm:text-xs uppercase tracking-[0.22em] text-[#f3d678]/80 font-semibold border-y border-[#f3d678]/25 py-1 px-4 rounded-full">
+          Blackjack 3:2 · Crupier se planta en 17
+        </span>
+        <span id="tableWaifuBadge" class="hidden inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-black/55 border border-[#f3d678]/60 text-[#f3d678]">
+          <span id="tableWaifuText">Shiro · SSR</span>
+        </span>
+      </div>
+
+      <!-- Crupier -->
+      <div class="flex flex-col items-center gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs sm:text-sm uppercase tracking-widest text-emerald-100/80 font-semibold">Crupier</span>
+          <span id="dealerScore" class="px-3 py-0.5 rounded-full bg-black/50 border border-[#d4af37]/45 text-[#f3d678] font-bold text-sm tabular-nums">0</span>
+        </div>
+        <div id="dealerCards" class="flex items-center justify-center flex-wrap gap-2 sm:gap-3 min-h-[100px] sm:min-h-[146px]"></div>
+      </div>
+
+      <!-- Banner de estado -->
+      <div class="min-h-[52px] flex items-center justify-center px-2">
+        <div id="messageBox" class="px-5 py-2.5 rounded-2xl bg-black/65 border border-[#d4af37]/55 text-center text-sm sm:text-base font-semibold text-[#f3d678] shadow-lg max-w-2xl">
+          Selecciona fichas y presiona Repartir.
+        </div>
+      </div>
+
+      <!-- Jugador -->
+      <div class="flex flex-col items-center gap-3">
+        <div id="playerCards" class="flex items-center justify-center flex-wrap gap-2 sm:gap-3 min-h-[100px] sm:min-h-[146px]"></div>
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs sm:text-sm uppercase tracking-widest text-emerald-100/80 font-semibold">Jugador</span>
+          <span id="playerScore" class="px-3 py-0.5 rounded-full bg-black/50 border border-[#d4af37]/45 text-[#f3d678] font-bold text-sm tabular-nums">0</span>
+          <span id="playerBadge" class="hidden px-2.5 py-0.5 rounded-full bg-[#f3d678] text-[#111612] font-extrabold text-xs uppercase">
+            Blackjack
+          </span>
+        </div>
+      </div>
+
+      <!-- Controles inferiores -->
+      <div class="border-t border-white/10 pt-5 flex flex-col lg:flex-row items-center justify-between gap-5">
+        <div class="flex flex-col items-center lg:items-start gap-3">
+          <div class="flex items-center gap-4 text-sm">
+            <div class="bg-black/45 border border-[#d4af37]/35 rounded-xl px-3.5 py-1.5">
+              <span class="text-emerald-200/75 text-xs uppercase mr-1.5">Saldo</span>
+              <span class="font-bold text-[#f3d678] tabular-nums">$<span id="bankroll">1,000</span></span>
+            </div>
+            <div class="bg-black/45 border border-[#d4af37]/35 rounded-xl px-3.5 py-1.5">
+              <span class="text-emerald-200/75 text-xs uppercase mr-1.5">Apuesta</span>
+              <span class="font-bold text-white tabular-nums">$<span id="currentBet">0</span></span>
+            </div>
+          </div>
+
+          <div class="flex items-center flex-wrap justify-center gap-2.5 sm:gap-3">
+            <button type="button" data-chip="10" class="chip-btn chip-10">$10</button>
+            <button type="button" data-chip="25" class="chip-btn chip-25">$25</button>
+            <button type="button" data-chip="100" class="chip-btn chip-100">$100</button>
+            <button type="button" data-chip="500" class="chip-btn chip-500">$500</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center lg:items-end gap-3 w-full lg:w-auto">
+          <div class="flex items-center flex-wrap justify-center gap-2.5">
+            <button id="btnDeal" type="button" class="action-btn btn-gold px-5 py-2.5 text-sm sm:text-base">Repartir</button>
+            <button id="btnRebet" type="button" class="action-btn btn-slate px-4 py-2.5 text-sm sm:text-base">Repetir</button>
+            <button id="btnClearBet" type="button" class="action-btn btn-slate px-4 py-2.5 text-sm sm:text-base">Limpiar</button>
+            <button id="btnReload" type="button" class="hidden action-btn btn-gold px-4 py-2.5 text-sm sm:text-base">Recargar $1,000</button>
+          </div>
+
+          <div class="flex items-center flex-wrap justify-center gap-2.5">
+            <button id="btnHit" type="button" class="action-btn btn-emerald px-5 py-2.5 text-sm sm:text-base" disabled>Pedir</button>
+            <button id="btnStand" type="button" class="action-btn btn-crimson px-5 py-2.5 text-sm sm:text-base" disabled>Plantarse</button>
+            <button id="btnDouble" type="button" class="action-btn btn-gold px-5 py-2.5 text-sm sm:text-base" disabled>Doblar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Registro breve de mano -->
+      <div class="bg-black/35 border border-white/10 rounded-2xl px-4 py-2.5 text-xs text-emerald-100/80 flex items-center justify-between gap-3">
+        <span id="logText" class="truncate">Listo para jugar.</span>
+        <button id="btnResetStats" type="button" class="text-[#f3d678]/80 hover:text-[#f3d678] underline shrink-0 cursor-pointer">
+          Reiniciar stats
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'blackjack_royale_state_v3';
+      const INITIAL_BANKROLL = 1000;
+
+      const SUITS = [
+        { symbol: '♠', color: 'black' },
+        { symbol: '♥', color: 'red' },
+        { symbol: '♦', color: 'red' },
+        { symbol: '♣', color: 'black' }
+      ];
+      const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+      const BUNNY_GIRLS = [
+        {
+          id: 'shiro',
+          name: 'Shiro',
+          image: 'imagenes/Bunny_GirlW.png',
+          luckTitle: 'Blackjack 2:1',
+          luckDesc: 'Blackjack natural paga 2:1 en vez de 3:2.',
+          auraClass: 'aura-shiro',
+          titleColor: 'text-rose-300',
+          blackjackPayout: 2.0,
+          pushBonusRate: 0,
+          doubleBonusRate: 0,
+          rebateRate: 0,
+          streakBonusPerWin: 0
+        },
+        {
+          id: 'yoru',
+          name: 'Yoru',
+          image: 'imagenes/Bunny_GirlB.png',
+          luckTitle: 'Empate +25%',
+          luckDesc: 'En empate (Push) recibes tu apuesta más un 25% extra.',
+          auraClass: 'aura-yoru',
+          titleColor: 'text-purple-300',
+          blackjackPayout: 1.5,
+          pushBonusRate: 0.25,
+          doubleBonusRate: 0,
+          rebateRate: 0,
+          streakBonusPerWin: 0
+        },
+        {
+          id: 'akane',
+          name: 'Akane',
+          image: 'imagenes/Bunny_GirlRR.png',
+          luckTitle: 'Doblar +30%',
+          luckDesc: 'Si ganas una mano tras Doblar, obtienes +30% de bono sobre tu apuesta.',
+          auraClass: 'aura-akane',
+          titleColor: 'text-red-300',
+          blackjackPayout: 1.5,
+          pushBonusRate: 0,
+          doubleBonusRate: 0.30,
+          rebateRate: 0,
+          streakBonusPerWin: 0
+        },
+        {
+          id: 'aurelia',
+          name: 'Aurelia',
+          image: 'imagenes/Bunny_GirlY.png',
+          luckTitle: 'Reembolso 20%',
+          luckDesc: 'Al perder o pasarte de 21, recuperas el 20% de tu apuesta.',
+          auraClass: 'aura-aurelia',
+          titleColor: 'text-amber-300',
+          blackjackPayout: 1.5,
+          pushBonusRate: 0,
+          doubleBonusRate: 0,
+          rebateRate: 0.20,
+          streakBonusPerWin: 0
+        },
+        {
+          id: 'sakura',
+          name: 'Sakura',
+          image: 'imagenes/Bunny_GirlR.png',
+          luckTitle: 'Racha +$15',
+          luckDesc: 'Cada victoria consecutiva suma +$15 de bono (hasta +$60).',
+          auraClass: 'aura-sakura',
+          titleColor: 'text-pink-300',
+          blackjackPayout: 1.5,
+          pushBonusRate: 0,
+          doubleBonusRate: 0,
+          rebateRate: 0,
+          streakBonusPerWin: 15
+        }
+      ];
+
+      const BUNNY_MAP = Object.fromEntries(BUNNY_GIRLS.map((g) => [g.id, g]));
+
+      const SoundEngine = (() => {
+        let ctx = null;
+        let muted = false;
+
+        function unlock() {
+          if (muted) return null;
+          try {
+            if (!ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) ctx = new AudioCtx();
+            }
+            if (ctx && ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            return ctx;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        function tone(freq, duration, type, volume, delay = 0) {
+          const audio = unlock();
+          if (!audio) return;
+          try {
+            const now = audio.currentTime + delay;
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(audio.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (_) {}
+        }
+
+        return {
+          unlock,
+          setMuted: (val) => { muted = Boolean(val); },
+          chip: () => tone(920, 0.06, 'sine', 0.06),
+          deal: () => tone(310, 0.07, 'triangle', 0.05),
+          win: () => {
+            tone(523.25, 0.13, 'triangle', 0.08, 0);
+            tone(659.25, 0.13, 'triangle', 0.08, 0.09);
+            tone(783.99, 0.22, 'triangle', 0.09, 0.18);
+          },
+          blackjack: () => {
+            tone(587.33, 0.12, 'sine', 0.09, 0);
+            tone(739.99, 0.12, 'sine', 0.09, 0.08);
+            tone(880.0, 0.14, 'sine', 0.09, 0.16);
+            tone(1174.66, 0.32, 'triangle', 0.1, 0.25);
+          },
+          lose: () => {
+            tone(311.13, 0.16, 'sawtooth', 0.045, 0);
+            tone(233.08, 0.24, 'sawtooth', 0.045, 0.12);
+          },
+          push: () => tone(440, 0.16, 'sine', 0.055),
+          summon: () => {
+            tone(440, 0.12, 'sine', 0.07, 0);
+            tone(554.37, 0.12, 'sine', 0.07, 0.08);
+            tone(659.25, 0.14, 'triangle', 0.08, 0.16);
+            tone(880, 0.26, 'sine', 0.09, 0.24);
+          }
+        };
+      })();
+
+      const state = {
+        shoe: [],
+        bankroll: INITIAL_BANKROLL,
+        bet: 0,
+        lastBet: 0,
+        playerHand: [],
+        dealerHand: [],
+        doubledThisRound: false,
+        phase: 'betting', // 'betting' | 'playerTurn' | 'dealerTurn' | 'roundOver'
+        screen: 'menu', // 'menu' | 'game'
+        summonedGirlId: null,
+        hasSummoned: false,
+        discoveredGirls: [],
+        winStreak: 0,
+        stats: { wins: 0, losses: 0, pushes: 0 },
+        muted: false,
+        busy: false,
+        roundId: 0
+      };
+
+      const el = {
+        mainMenu: document.getElementById('mainMenu'),
+        gameScreen: document.getElementById('gameScreen'),
+        btnMenu: document.getElementById('btnMenu'),
+        btnStartGame: document.getElementById('btnStartGame'),
+        btnSummon: document.getElementById('btnSummon'),
+        summonPanel: document.getElementById('summonPanel'),
+        rosterSection: document.getElementById('rosterSection'),
+        waifuFrame: document.getElementById('waifuFrame'),
+        waifuImage: document.getElementById('waifuImage'),
+        waifuFallback: document.getElementById('waifuFallback'),
+        waifuFallbackName: document.getElementById('waifuFallbackName'),
+        waifuName: document.getElementById('waifuName'),
+        waifuLuckTitle: document.getElementById('waifuLuckTitle'),
+        menuLuckBadge: document.getElementById('menuLuckBadge'),
+        menuLuckDesc: document.getElementById('menuLuckDesc'),
+        rosterGrid: document.getElementById('rosterGrid'),
+        rosterCount: document.getElementById('rosterCount'),
+        tableWaifuBadge: document.getElementById('tableWaifuBadge'),
+        tableWaifuText: document.getElementById('tableWaifuText'),
+        bankroll: document.getElementById('bankroll'),
+        currentBet: document.getElementById('currentBet'),
+        dealerCards: document.getElementById('dealerCards'),
+        playerCards: document.getElementById('playerCards'),
+        dealerScore: document.getElementById('dealerScore'),
+        playerScore: document.getElementById('playerScore'),
+        playerBadge: document.getElementById('playerBadge'),
+        messageBox: document.getElementById('messageBox'),
+        logText: document.getElementById('logText'),
+        statWins: document.getElementById('statWins'),
+        statLosses: document.getElementById('statLosses'),
+        statPushes: document.getElementById('statPushes'),
+        btnDeal: document.getElementById('btnDeal'),
+        btnRebet: document.getElementById('btnRebet'),
+        btnClearBet: document.getElementById('btnClearBet'),
+        btnReload: document.getElementById('btnReload'),
+        btnHit: document.getElementById('btnHit'),
+        btnStand: document.getElementById('btnStand'),
+        btnDouble: document.getElementById('btnDouble'),
+        btnSound: document.getElementById('btnSound'),
+        soundLabel: document.getElementById('soundLabel'),
+        btnResetStats: document.getElementById('btnResetStats'),
+        chips: Array.from(document.querySelectorAll('[data-chip]'))
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          state.bankroll = Math.max(0, Number(data.bankroll) ?? INITIAL_BANKROLL);
+          state.lastBet = Math.max(0, Number(data.lastBet) || 0);
+          if (data.stats && typeof data.stats === 'object') {
+            state.stats = {
+              wins: Math.max(0, Number(data.stats.wins) || 0),
+              losses: Math.max(0, Number(data.stats.losses) || 0),
+              pushes: Math.max(0, Number(data.stats.pushes) || 0)
+            };
+          }
+          if (data.summonedGirlId && BUNNY_MAP[data.summonedGirlId]) {
+            state.summonedGirlId = data.summonedGirlId;
+          }
+          state.hasSummoned = Boolean(data.hasSummoned && state.summonedGirlId);
+          if (Array.isArray(data.discoveredGirls)) {
+            const valid = data.discoveredGirls.filter((id) => BUNNY_MAP[id]);
+            state.discoveredGirls = Array.from(new Set(valid));
+          }
+          if (state.hasSummoned && state.summonedGirlId && !state.discoveredGirls.includes(state.summonedGirlId)) {
+            state.discoveredGirls.push(state.summonedGirlId);
+          }
+          state.winStreak = Math.max(0, Number(data.winStreak) || 0);
+          state.muted = Boolean(data.muted);
+          SoundEngine.setMuted(state.muted);
+        } catch (_) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              bankroll: state.bankroll,
+              lastBet: state.lastBet,
+              stats: state.stats,
+              summonedGirlId: state.summonedGirlId,
+              hasSummoned: state.hasSummoned,
+              discoveredGirls: state.discoveredGirls,
+              winStreak: state.winStreak,
+              muted: state.muted
+            })
+          );
+        } catch (_) {}
+      }
+
+      function getActiveGirl() {
+        if (!state.hasSummoned || !state.summonedGirlId) return null;
+        return BUNNY_MAP[state.summonedGirlId] || null;
+      }
+
+      function sleep(ms, roundToken) {
+        return new Promise((resolve) => {
+          setTimeout(() => resolve(roundToken === undefined || roundToken === state.roundId), ms);
+        });
+      }
+
+      function createShoe(numDecks = 6) {
+        const shoe = [];
+        for (let d = 0; d < numDecks; d++) {
+          for (const suit of SUITS) {
+            for (const rank of RANKS) {
+              shoe.push({ rank, suit, hidden: false });
+            }
+          }
+        }
+        for (let i = shoe.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+        }
+        return shoe;
+      }
+
+      function drawCard(hidden = false) {
+        if (state.shoe.length < 52) state.shoe = createShoe(6);
+        const card = state.shoe.pop();
+        card.hidden = hidden;
+        return card;
+      }
+
+      function evaluateHand(hand, includeHidden = true) {
+        let total = 0;
+        let aces = 0;
+        for (const card of hand) {
+          if (!includeHidden && card.hidden) continue;
+          if (card.rank === 'A') {
+            aces += 1;
+            total += 11;
+          } else if (['K', 'Q', 'J'].includes(card.rank)) {
+            total += 10;
+          } else {
+            total += Number(card.rank);
+          }
+        }
+        while (total > 21 && aces > 0) {
+          total -= 10;
+          aces -= 1;
+        }
+        return total;
+      }
+
+      function isNaturalBlackjack(hand) {
+        return hand.length === 2 && evaluateHand(hand) === 21;
+      }
+
+      function renderRoster() {
+        if (!state.hasSummoned) {
+          el.rosterSection.classList.add('hidden');
+          el.rosterGrid.innerHTML = '';
+          return;
+        }
+
+        el.rosterSection.classList.remove('hidden');
+        el.rosterCount.textContent = `${state.discoveredGirls.length}/${BUNNY_GIRLS.length}`;
+        el.rosterGrid.innerHTML = '';
+
+        for (const girl of BUNNY_GIRLS) {
+          const discovered = state.discoveredGirls.includes(girl.id);
+          const selected = state.summonedGirlId === girl.id;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'rounded-xl px-2 py-2 text-center border transition-all flex flex-col items-center gap-0.5 cursor-pointer',
+            selected
+              ? 'bg-[#d4af37]/25 border-[#f3d678] text-white'
+              : discovered
+                ? 'bg-black/45 border-white/20 text-emerald-100 hover:border-[#d4af37]/60'
+                : 'bg-black/25 border-white/10 text-white/45 hover:border-white/25'
+          ].join(' ');
+
+          btn.innerHTML = `
+            <span class="text-[10px] font-semibold uppercase tracking-wider ${girl.titleColor}">${discovered ? girl.luckTitle.split(' ')[0] : 'Azar'}</span>
+            <span class="text-xs font-bold truncate w-full">${discovered ? girl.name : '???'}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (state.busy || !discovered) return;
+            SoundEngine.unlock();
+            state.summonedGirlId = girl.id;
+            SoundEngine.chip();
+            saveState();
+            renderWaifu(true);
+            setLog(`Seleccionada ${girl.name}: ${girl.luckDesc}`);
+          });
+
+          el.rosterGrid.appendChild(btn);
+        }
+      }
+
+      function renderWaifu(animate = false) {
+        const girl = getActiveGirl();
+
+        if (!girl) {
+          el.summonPanel.classList.add('hidden');
+          el.summonPanel.classList.remove('flex');
+          el.rosterSection.classList.add('hidden');
+          el.menuLuckBadge.textContent = 'Estándar';
+          el.menuLuckBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-200';
+          el.menuLuckDesc.textContent = 'Sin invocación activa. Puedes empezar a jugar o pulsar Invocar.';
+          el.tableWaifuBadge.classList.add('hidden');
+          return;
+        }
+
+        el.summonPanel.classList.remove('hidden');
+        el.summonPanel.classList.add('flex');
+
+        el.waifuName.textContent = girl.name;
+        el.waifuFallbackName.textContent = girl.name;
+        el.waifuLuckTitle.textContent = girl.luckTitle;
+        el.waifuLuckTitle.className = `text-xs font-semibold ${girl.titleColor}`;
+
+        el.waifuFrame.classList.remove('aura-shiro', 'aura-yoru', 'aura-akane', 'aura-aurelia', 'aura-sakura');
+        el.waifuFrame.classList.add(girl.auraClass);
+
+        if (animate) {
+          el.waifuFrame.classList.remove('summon-reveal');
+          void el.waifuFrame.offsetWidth;
+          el.waifuFrame.classList.add('summon-reveal');
+        }
+
+        el.waifuFallback.classList.add('hidden');
+        el.waifuFallback.classList.remove('flex');
+        el.waifuImage.classList.remove('hidden');
+        el.waifuImage.alt = girl.name;
+        el.waifuImage.src = girl.image;
+
+        el.menuLuckBadge.textContent = girl.name;
+        el.menuLuckBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#f3d678]/60 text-[#f3d678]';
+        el.menuLuckDesc.textContent = `${girl.luckTitle}: ${girl.luckDesc}`;
+        el.tableWaifuBadge.classList.remove('hidden');
+        el.tableWaifuText.textContent = `${girl.name} · ${girl.luckTitle}`;
+
+        renderRoster();
+      }
+
+      async function summonBunny() {
+        if (state.busy) return;
+        SoundEngine.unlock();
+        state.busy = true;
+        updateUI();
+
+        SoundEngine.summon();
+        const previousId = state.summonedGirlId;
+        state.hasSummoned = true;
+
+        for (let i = 0; i < 6; i++) {
+          const previewGirl = BUNNY_GIRLS[i % BUNNY_GIRLS.length];
+          state.summonedGirlId = previewGirl.id;
+          renderWaifu(false);
+          await sleep(85);
+        }
+
+        // Invocación 100% uniforme (sin rarezas ni piedad)
+        const chosen = BUNNY_GIRLS[Math.floor(Math.random() * BUNNY_GIRLS.length)];
+        state.summonedGirlId = chosen.id;
+        if (!state.discoveredGirls.includes(chosen.id)) {
+          state.discoveredGirls.push(chosen.id);
+        }
+
+        if (previousId !== chosen.id) {
+          state.winStreak = 0;
+        }
+
+        saveState();
+        renderWaifu(true);
+        setLog(`Invocaste a ${chosen.name} (${chosen.luckTitle}).`);
+        state.busy = false;
+        updateUI();
+      }
+
+      function showScreen(target) {
+        state.screen = target;
+        if (target === 'menu') {
+          // Cancela cualquier animación de ronda en curso de forma segura
+          state.roundId += 1;
+          if (state.busy && state.phase !== 'betting') {
+            if (state.bet > 0) {
+              state.bankroll += state.bet;
+              state.bet = 0;
+            }
+            state.playerHand = [];
+            state.dealerHand = [];
+            state.phase = 'betting';
+            renderHands();
+            saveState();
+          }
+          state.busy = false;
+        }
+
+        const isGame = target === 'game';
+        el.mainMenu.classList.toggle('hidden', isGame);
+        el.gameScreen.classList.toggle('hidden', !isGame);
+        el.btnMenu.classList.toggle('hidden', !isGame);
+        updateUI();
+      }
+
+      function createCardElement(card) {
+        const slot = document.createElement('div');
+        slot.className = 'card-slot';
+
+        const cardEl = document.createElement('div');
+        cardEl.className = `playing-card ${card.hidden ? 'is-flipped' : ''}`;
+
+        const front = document.createElement('div');
+        front.className = `card-face card-front ${card.suit.color === 'red' ? 'red' : ''}`;
+        front.innerHTML = `
+          <div class="flex flex-col items-center leading-none w-fit">
+            <span class="text-sm sm:text-base font-extrabold">${card.rank}</span>
+            <span class="text-xs sm:text-sm">${card.suit.symbol}</span>
+          </div>
+          <div class="text-2xl sm:text-4xl text-center leading-none select-none">${card.suit.symbol}</div>
+          <div class="flex flex-col items-center leading-none w-fit self-end rotate-180">
+            <span class="text-sm sm:text-base font-extrabold">${card.rank}</span>
+            <span class="text-xs sm:text-sm">${card.suit.symbol}</span>
+          </div>
+        `;
+
+        const back = document.createElement('div');
+        back.className = 'card-face card-back';
+        back.innerHTML = `<div class="card-back-pattern"><span class="font-casino text-[#f3d678] text-xl font-bold">21</span></div>`;
+
+        cardEl.append(front, back);
+        slot.appendChild(cardEl);
+        return slot;
+      }
+
+      function renderHands() {
+        el.dealerCards.innerHTML = '';
+        state.dealerHand.forEach((c) => el.dealerCards.appendChild(createCardElement(c)));
+
+        el.playerCards.innerHTML = '';
+        state.playerHand.forEach((c) => el.playerCards.appendChild(createCardElement(c)));
+
+        const hasHidden = state.dealerHand.some((c) => c.hidden);
+        const dealerPts = evaluateHand(state.dealerHand, !hasHidden);
+        el.dealerScore.textContent =
+          state.dealerHand.length === 0 ? '0' : hasHidden ? `${dealerPts} + ?` : String(dealerPts);
+
+        const playerPts = evaluateHand(state.playerHand);
+        el.playerScore.textContent = String(playerPts);
+        el.playerBadge.classList.toggle('hidden', !isNaturalBlackjack(state.playerHand));
+      }
+
+      function setMessage(text, tone = 'gold') {
+        const tones = {
+          gold: 'bg-black/65 border-[#d4af37]/55 text-[#f3d678]',
+          win: 'bg-emerald-950/85 border-emerald-400/70 text-emerald-200',
+          lose: 'bg-rose-950/85 border-rose-400/70 text-rose-200',
+          push: 'bg-amber-950/85 border-amber-300/70 text-amber-100'
+        };
+        el.messageBox.className = `px-5 py-2.5 rounded-2xl border text-center text-sm sm:text-base font-semibold shadow-lg max-w-2xl ${tones[tone] || tones.gold}`;
+        el.messageBox.textContent = text;
+      }
+
+      function setLog(text) {
+        el.logText.textContent = text;
+      }
+
+      function updateUI() {
+        el.bankroll.textContent = state.bankroll.toLocaleString('es-MX');
+        el.currentBet.textContent = state.bet.toLocaleString('es-MX');
+        el.statWins.textContent = state.stats.wins;
+        el.statLosses.textContent = state.stats.losses;
+        el.statPushes.textContent = state.stats.pushes;
+        el.soundLabel.textContent = state.muted ? 'Sonido: OFF' : 'Sonido: ON';
+
+        const isBetting = state.phase === 'betting' && !state.busy;
+        const isPlayerTurn = state.phase === 'playerTurn' && !state.busy;
+
+        el.chips.forEach((chip) => {
+          const val = Number(chip.dataset.chip);
+          chip.disabled = !isBetting || val > state.bankroll;
+        });
+
+        el.btnClearBet.disabled = !isBetting || state.bet === 0;
+        el.btnRebet.disabled = !isBetting || state.lastBet <= 0 || state.lastBet > state.bankroll;
+        el.btnDeal.disabled = state.busy || (state.phase === 'betting' && state.bet <= 0);
+        el.btnDeal.textContent = state.phase === 'roundOver' ? 'Nueva ronda' : 'Repartir';
+
+        const canReload = isBetting && state.bankroll === 0 && state.bet === 0;
+        el.btnReload.classList.toggle('hidden', !canReload);
+
+        el.btnHit.disabled = !isPlayerTurn;
+        el.btnStand.disabled = !isPlayerTurn;
+        el.btnDouble.disabled = !isPlayerTurn || state.playerHand.length !== 2 || state.bankroll < state.bet;
+
+        el.btnSummon.disabled = state.busy;
+        el.btnStartGame.disabled = state.busy;
+      }
+
+      function addChip(amount) {
+        if (state.phase !== 'betting' || state.busy || amount > state.bankroll) return;
+        SoundEngine.unlock();
+        state.bankroll -= amount;
+        state.bet += amount;
+        SoundEngine.chip();
+        setMessage(`Apuesta actual: $${state.bet}.`);
+        updateUI();
+      }
+
+      function rebet() {
+        if (state.phase !== 'betting' || state.busy || state.lastBet <= 0 || state.lastBet > state.bankroll) return;
+        SoundEngine.unlock();
+        state.bankroll -= state.lastBet;
+        state.bet += state.lastBet;
+        SoundEngine.chip();
+        setMessage(`Apuesta repetida: $${state.bet}.`);
+        updateUI();
+      }
+
+      function clearBet() {
+        if (state.phase !== 'betting' || state.busy || state.bet === 0) return;
+        SoundEngine.unlock();
+        state.bankroll += state.bet;
+        state.bet = 0;
+        SoundEngine.chip();
+        setMessage('Apuesta limpiada.');
+        updateUI();
+      }
+
+      function reloadBankroll() {
+        if (state.bankroll > 0 || state.bet > 0) return;
+        SoundEngine.unlock();
+        state.bankroll = INITIAL_BANKROLL;
+        SoundEngine.win();
+        saveState();
+        setMessage('Saldo recargado con $1,000.', 'win');
+        updateUI();
+      }
+
+      async function startRound() {
+        if (state.busy) return;
+        SoundEngine.unlock();
+
+        if (state.phase === 'roundOver') {
+          state.bet = 0;
+          state.playerHand = [];
+          state.dealerHand = [];
+          state.doubledThisRound = false;
+          state.phase = 'betting';
+          renderHands();
+          setMessage(state.bankroll === 0 ? 'Saldo agotado. Recarga $1,000 para continuar.' : 'Selecciona tus fichas para la siguiente ronda.');
+          updateUI();
+          return;
+        }
+
+        if (state.phase !== 'betting' || state.bet <= 0) return;
+
+        const token = ++state.roundId;
+        state.busy = true;
+        state.lastBet = state.bet;
+        state.doubledThisRound = false;
+        state.playerHand = [];
+        state.dealerHand = [];
+        updateUI();
+        setMessage('Repartiendo cartas...');
+
+        const seq = [
+          { target: 'player', hidden: false },
+          { target: 'dealer', hidden: false },
+          { target: 'player', hidden: false },
+          { target: 'dealer', hidden: true }
+        ];
+
+        for (const item of seq) {
+          if (token !== state.roundId) return;
+          const card = drawCard(item.hidden);
+          if (item.target === 'player') state.playerHand.push(card);
+          else state.dealerHand.push(card);
+          SoundEngine.deal();
+          renderHands();
+          if (!(await sleep(220, token))) return;
+        }
+
+        const girl = state.hasSummoned ? getActiveGirl() : null;
+        const playerBJ = isNaturalBlackjack(state.playerHand);
+        const dealerBJ = isNaturalBlackjack(state.dealerHand);
+
+        if (playerBJ || dealerBJ) {
+          if (!(await revealDealer(token))) return;
+          if (playerBJ && dealerBJ) {
+            const bonus = girl ? Math.floor(state.bet * girl.pushBonusRate) : 0;
+            state.bankroll += state.bet + bonus;
+            finishRound('push', bonus > 0 ? `Doble Blackjack (Push +$${bonus} de ${girl.name}).` : 'Doble Blackjack. Empate (Push).');
+          } else if (playerBJ) {
+            const rate = girl ? girl.blackjackPayout : 1.5;
+            const profit = Math.floor(state.bet * rate);
+            state.bankroll += state.bet + profit;
+            finishRound('blackjack', `Blackjack natural. Cobras $${profit} (${girl && girl.id === 'shiro' ? '2:1 Shiro' : '3:2'}).`);
+          } else {
+            const rebate = girl ? Math.floor(state.bet * girl.rebateRate) : 0;
+            state.bankroll += rebate;
+            finishRound('lose', rebate > 0 ? `Blackjack del crupier. Reembolso $${rebate} (${girl.name}).` : 'Blackjack del crupier.');
+          }
+          return;
+        }
+
+        state.phase = 'playerTurn';
+        state.busy = false;
+        setMessage('Tu turno: Pedir, Plantarse o Doblar.');
+        updateUI();
+      }
+
+      async function hit() {
+        if (state.phase !== 'playerTurn' || state.busy) return;
+        SoundEngine.unlock();
+        const token = state.roundId;
+        state.busy = true;
+        updateUI();
+
+        state.playerHand.push(drawCard(false));
+        SoundEngine.deal();
+        renderHands();
+        if (!(await sleep(220, token))) return;
+
+        const score = evaluateHand(state.playerHand);
+        if (score > 21) {
+          if (!(await revealDealer(token))) return;
+          const girl = state.hasSummoned ? getActiveGirl() : null;
+          const rebate = girl ? Math.floor(state.bet * girl.rebateRate) : 0;
+          state.bankroll += rebate;
+          finishRound('lose', rebate > 0 ? `Te pasaste (${score}). Reembolso $${rebate} (${girl.name}).` : `Te pasaste de 21 (${score}).`);
+          return;
+        }
+
+        if (score === 21) {
+          await stand(true, token);
+          return;
+        }
+
+        state.busy = false;
+        updateUI();
+      }
+
+      async function doubleDown() {
+        if (state.phase !== 'playerTurn' || state.busy) return;
+        if (state.playerHand.length !== 2 || state.bankroll < state.bet) return;
+        SoundEngine.unlock();
+        const token = state.roundId;
+
+        state.busy = true;
+        state.bankroll -= state.bet;
+        state.bet *= 2;
+        state.doubledThisRound = true;
+        SoundEngine.chip();
+        updateUI();
+        setMessage(`Doblaste. Apuesta actual: $${state.bet}.`);
+
+        if (!(await sleep(260, token))) return;
+        state.playerHand.push(drawCard(false));
+        SoundEngine.deal();
+        renderHands();
+        if (!(await sleep(320, token))) return;
+
+        const score = evaluateHand(state.playerHand);
+        if (score > 21) {
+          if (!(await revealDealer(token))) return;
+          const girl = state.hasSummoned ? getActiveGirl() : null;
+          const rebate = girl ? Math.floor(state.bet * girl.rebateRate) : 0;
+          state.bankroll += rebate;
+          finishRound('lose', rebate > 0 ? `Te pasaste tras doblar (${score}). Reembolso $${rebate}.` : `Te pasaste tras doblar (${score}).`);
+          return;
+        }
+
+        await stand(true, token);
+      }
+
+      async function stand(alreadyBusy = false, externalToken = null) {
+        if (!alreadyBusy && (state.phase !== 'playerTurn' || state.busy)) return;
+        SoundEngine.unlock();
+        const token = externalToken ?? state.roundId;
+        state.busy = true;
+        state.phase = 'dealerTurn';
+        updateUI();
+        setMessage('Turno del crupier...');
+
+        if (!(await revealDealer(token))) return;
+
+        while (evaluateHand(state.dealerHand) < 17) {
+          if (!(await sleep(430, token))) return;
+          state.dealerHand.push(drawCard(false));
+          SoundEngine.deal();
+          renderHands();
+        }
+
+        if (!(await sleep(260, token))) return;
+
+        const playerScore = evaluateHand(state.playerHand);
+        const dealerScore = evaluateHand(state.dealerHand);
+        const girl = state.hasSummoned ? getActiveGirl() : null;
+
+        if (dealerScore > 21 || playerScore > dealerScore) {
+          const doubleBonus = girl && state.doubledThisRound ? Math.floor(state.bet * girl.doubleBonusRate) : 0;
+          const streakBonus = girl && girl.streakBonusPerWin > 0 ? Math.min(60, (state.winStreak + 1) * girl.streakBonusPerWin) : 0;
+          const totalBonus = doubleBonus + streakBonus;
+          state.bankroll += state.bet * 2 + totalBonus;
+          const reason = dealerScore > 21 ? `Crupier se pasó (${dealerScore})` : `${playerScore} vs ${dealerScore}`;
+          const bonusNote = totalBonus > 0 ? ` (Bono $${totalBonus} de ${girl.name})` : '';
+          finishRound('win', `Ganaste: ${reason}. Cobras $${state.bet + totalBonus}${bonusNote}.`);
+        } else if (playerScore < dealerScore) {
+          const rebate = girl ? Math.floor(state.bet * girl.rebateRate) : 0;
+          state.bankroll += rebate;
+          finishRound('lose', rebate > 0 ? `Crupier gana (${dealerScore} vs ${playerScore}). Reembolso $${rebate}.` : `Crupier gana (${dealerScore} vs ${playerScore}).`);
+        } else {
+          const pushBonus = girl ? Math.floor(state.bet * girl.pushBonusRate) : 0;
+          state.bankroll += state.bet + pushBonus;
+          finishRound('push', pushBonus > 0 ? `Empate (${playerScore}). Bono +$${pushBonus} de ${girl.name}.` : `Empate (Push) en ${playerScore}.`);
+        }
+      }
+
+      async function revealDealer(token) {
+        if (token !== state.roundId) return false;
+        const hadHidden = state.dealerHand.some((c) => c.hidden);
+        state.dealerHand.forEach((c) => { c.hidden = false; });
+        renderHands();
+        if (hadHidden) {
+          SoundEngine.deal();
+          return sleep(420, token);
+        }
+        return true;
+      }
+
+      function finishRound(outcome, messageText) {
+        state.phase = 'roundOver';
+        state.busy = false;
+
+        if (outcome === 'blackjack') {
+          state.stats.wins += 1;
+          state.winStreak += 1;
+          SoundEngine.blackjack();
+          setMessage(messageText, 'win');
+        } else if (outcome === 'win') {
+          state.stats.wins += 1;
+          state.winStreak += 1;
+          SoundEngine.win();
+          setMessage(messageText, 'win');
+        } else if (outcome === 'push') {
+          state.stats.pushes += 1;
+          SoundEngine.push();
+          setMessage(messageText, 'push');
+        } else {
+          state.stats.losses += 1;
+          state.winStreak = 0;
+          SoundEngine.lose();
+          setMessage(messageText, 'lose');
+        }
+
+        setLog(messageText);
+        saveState();
+        updateUI();
+      }
+
+      el.waifuImage.addEventListener('error', () => {
+        el.waifuImage.classList.add('hidden');
+        el.waifuFallback.classList.remove('hidden');
+        el.waifuFallback.classList.add('flex');
+      });
+
+      el.btnStartGame.addEventListener('click', () => {
+        SoundEngine.unlock();
+        showScreen('game');
+      });
+      el.btnSummon.addEventListener('click', summonBunny);
+      el.btnMenu.addEventListener('click', () => showScreen('menu'));
+
+      el.chips.forEach((chip) => chip.addEventListener('click', () => addChip(Number(chip.dataset.chip))));
+      el.btnRebet.addEventListener('click', rebet);
+      el.btnClearBet.addEventListener('click', clearBet);
+      el.btnReload.addEventListener('click', reloadBankroll);
+      el.btnDeal.addEventListener('click', startRound);
+      el.btnHit.addEventListener('click', hit);
+      el.btnStand.addEventListener('click', () => stand(false));
+      el.btnDouble.addEventListener('click', doubleDown);
+
+      el.btnSound.addEventListener('click', () => {
+        state.muted = !state.muted;
+        SoundEngine.setMuted(state.muted);
+        if (!state.muted) SoundEngine.unlock();
+        saveState();
+        updateUI();
+      });
+
+      el.btnResetStats.addEventListener('click', () => {
+        state.stats = { wins: 0, losses: 0, pushes: 0 };
+        state.winStreak = 0;
+        saveState();
+        updateUI();
+        setLog('Estadísticas reiniciadas.');
+      });
+
+      loadState();
+      state.shoe = createShoe(6);
+      renderWaifu(false);
+      renderHands();
+      showScreen('menu');
+    })();
+  </script>
+</body>
+</html>
